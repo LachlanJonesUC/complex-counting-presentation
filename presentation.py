@@ -1,11 +1,19 @@
+import numpy as np
 from manim import *
 from manim_slides import Slide
+
+NL_TICK_H = 0.12
+NL_LABEL_OFFSET = 0.32
 
 
 class Presentation(Slide):
     def construct(self):
         self.title_slide()
         self.content_slide()
+        self.addition_slide()
+        self.multiplication_slide()
+        self.complex_naive_slide()
+        self.complex_plane_slide()
 
     # -------------------------------------------------------------------------
     # Slides
@@ -16,7 +24,7 @@ class Presentation(Slide):
         subtitle = Text("Subtitle", font_size=32, color=GRAY)
         subtitle.next_to(title, DOWN, buff=0.5)
 
-        self.play(Write(title))
+        self.add(title)
         self.play(FadeIn(subtitle, shift=UP * 0.3))
         self.next_slide()
         self.clear_slide()
@@ -38,11 +46,347 @@ class Presentation(Slide):
         bullets.next_to(underline, DOWN, buff=0.6)
         bullets.to_edge(LEFT, buff=1.0)
 
-        self.play(Write(heading), Create(underline))
+        self.add(heading)
+        self.play(Create(underline))
         for bullet in bullets:
             self.play(FadeIn(bullet, shift=RIGHT * 0.3))
             self.next_slide()
         self.clear_slide()
+
+    def addition_slide(self):
+        unit = 0.85
+        delta = 2
+        integers = self._nl_visible_integers(unit, left_pad=delta)
+
+        title = Text("Addition as Translation", font_size=42)
+        title.to_corner(UL, buff=0.5)
+        self.add(title)
+
+        top_y = 1.2
+        sep = 2.4
+
+        axis, ticks, labels = self._nl_create(integers, unit)
+        axis.shift(UP * top_y)
+        ticks.shift(UP * top_y)
+        labels.shift(UP * top_y)
+        blue_dot = Dot(np.array([0, top_y, 0]), color=BLUE, radius=0.1)
+        red_dot = Dot(np.array([1 * unit, top_y, 0]), color=RED, radius=0.1)
+        self._nl_show(axis, ticks, labels)
+        self.play(FadeIn(blue_dot), FadeIn(red_dot))
+        self.next_slide()
+
+        axis2 = axis.copy()
+        ticks2 = ticks.copy()
+        labels2 = labels.copy()
+        blue_dot2 = blue_dot.copy()
+        red_dot2 = red_dot.copy()
+        self.play(
+            axis2.animate.shift(DOWN * sep),
+            ticks2.animate.shift(DOWN * sep),
+            labels2.animate.shift(DOWN * sep),
+            blue_dot2.animate.shift(DOWN * sep),
+            red_dot2.animate.shift(DOWN * sep),
+        )
+        self.next_slide()
+
+        self._nl_transform_labels(labels2, integers, lambda x: x + delta)
+        self.next_slide()
+
+        self._nl_translate(axis2, ticks2, labels2, delta, unit, blue_dot2, red_dot2)
+        self.next_slide()
+
+        self.clear_slide()
+
+    def multiplication_slide(self):
+        unit = 1.0
+        integers = self._nl_visible_integers(unit)
+        factor = 3
+
+        title = Text("Multiplication as Scaling", font_size=42)
+        title.to_corner(UL, buff=0.5)
+        self.add(title)
+
+        top_y = 1.2
+        sep = 2.4
+
+        axis, ticks, labels = self._nl_create(integers, unit)
+        axis.shift(UP * top_y)
+        ticks.shift(UP * top_y)
+        labels.shift(UP * top_y)
+        blue_dot = Dot(np.array([0, top_y, 0]), color=BLUE, radius=0.1)
+        red_dot = Dot(np.array([1 * unit, top_y, 0]), color=RED, radius=0.1)
+        self._nl_show(axis, ticks, labels)
+        self.play(FadeIn(blue_dot), FadeIn(red_dot))
+        self.next_slide()
+
+        axis2 = axis.copy()
+        ticks2 = ticks.copy()
+        labels2 = labels.copy()
+        blue_dot2 = blue_dot.copy()
+        red_dot2 = red_dot.copy()
+        self.play(
+            axis2.animate.shift(DOWN * sep),
+            ticks2.animate.shift(DOWN * sep),
+            labels2.animate.shift(DOWN * sep),
+            blue_dot2.animate.shift(DOWN * sep),
+            red_dot2.animate.shift(DOWN * sep),
+        )
+        self.next_slide()
+
+        self._nl_transform_labels(labels2, integers, lambda x: x * factor)
+        self.next_slide()
+
+        self._nl_scale(axis2, ticks2, labels2, integers, factor, unit,
+                       extras=[(blue_dot2, 0), (red_dot2, 1 * factor * unit)])
+        self.next_slide()
+
+        self.clear_slide()
+
+    def complex_naive_slide(self):
+        unit = 1.0
+        integers = self._nl_visible_integers(unit)
+
+        title = Text("Multiplication by i on the Number Line", font_size=42)
+        title.to_corner(UL, buff=0.5)
+        self.add(title)
+
+        axis, ticks, labels = self._nl_create(integers, unit)
+        # blue_dot = Dot(np.array([0, 0, 0]), color=BLUE, radius=0.1)
+        # red_dot = Dot(np.array([unit, 0, 0]), color=RED, radius=0.1)
+        self._nl_show(axis, ticks, labels)
+        # self.play(FadeIn(blue_dot), FadeIn(red_dot))
+        self.next_slide()
+
+        # ×i: imaginary labels, red stays right
+        self._nl_transform_labels(labels, integers, self._imag_str)
+        self.next_slide()
+
+        # ×i² = -1: negate labels, red moves left
+        self._nl_transform_labels(
+            labels, integers, lambda n: str(-n),
+            # extra_anims=[red_dot.animate.move_to(np.array([-unit, 0, 0]))],
+        )
+        self.next_slide()
+
+        # ×i³ = -i: negative imaginary labels, red stays left
+        self._nl_transform_labels(labels, integers, lambda n: self._imag_str(-n))
+        self.next_slide()
+
+        # ×i⁴ = 1: back to integers, red returns right
+        self._nl_transform_labels(
+            labels, integers, lambda n: str(n),
+            # extra_anims=[red_dot.animate.move_to(np.array([unit, 0, 0]))],
+        )
+        self.next_slide()
+
+        self.clear_slide()
+
+    def complex_plane_slide(self):
+        unit = 1.0
+        half = config.frame_height / 2 - 0.3   # final (square) axis half-length
+        half_w = config.frame_width / 2 - 0.3  # full-width, matches other slides
+        n_max = int(half / unit)
+        integers = list(range(-n_max, n_max + 1))
+        im_integers = [n for n in integers if n != 0]
+        zero_idx = integers.index(0)
+
+        title = Text("Multiplication by i", font_size=42)
+        title.to_corner(UL, buff=0.5)
+        title.set_z_index(2)
+        self.add(title)
+
+        # Real axis starts full-width to match the other slides
+        axis = DoubleArrow(
+            LEFT * half_w, RIGHT * half_w,
+            color=WHITE, stroke_width=2, tip_length=0.2, buff=0,
+        )
+        # Inner ticks (±n_max) stay; outer ticks fade when axis shrinks
+        n_max_w = int(half_w / unit)
+        all_integers = list(range(-n_max_w, n_max_w + 1))
+        inner_ticks = VGroup(*[
+            Line(np.array([i * unit, -NL_TICK_H, 0]), np.array([i * unit, NL_TICK_H, 0]),
+                 color=WHITE, stroke_width=2)
+            for i in integers
+        ])
+        outer_integers = [i for i in all_integers if abs(i) > n_max]
+        outer_ticks = VGroup(*[
+            Line(np.array([i * unit, -NL_TICK_H, 0]), np.array([i * unit, NL_TICK_H, 0]),
+                 color=WHITE, stroke_width=2)
+            for i in outer_integers
+        ])
+        outer_labels = VGroup(*[
+            Text(str(i), font_size=24).move_to(np.array([i * unit, -NL_LABEL_OFFSET, 0]))
+            for i in outer_integers
+        ])
+        # "0" starts at its natural position; moves right once the im axis appears
+        labels = VGroup(*[
+            Text(str(i), font_size=24).move_to(np.array([i * unit, -NL_LABEL_OFFSET, 0]))
+            for i in integers
+        ])
+        blue_dot = Dot(np.array([0, 0, 0]), color=BLUE, radius=0.1)
+        red_dot = Dot(np.array([unit, 0, 0]), color=RED, radius=0.1)
+        blue_dot.set_z_index(1)
+        red_dot.set_z_index(1)
+        self.play(Create(axis), Create(inner_ticks), Create(outer_ticks), Write(labels), Write(outer_labels))
+        self.next_slide()
+
+        im_axis = DoubleArrow(
+            DOWN * half, UP * half,
+            color=WHITE, stroke_width=2, tip_length=0.2, buff=0,
+        )
+        im_ticks = VGroup(*[
+            Line(np.array([-NL_TICK_H, n * unit, 0]), np.array([NL_TICK_H, n * unit, 0]),
+                 color=WHITE, stroke_width=2)
+            for n in im_integers
+        ])
+        im_labels = VGroup(*[
+            Text(self._imag_str(n), font_size=24).move_to(np.array([NL_LABEL_OFFSET, n * unit, 0]))
+            for n in im_integers
+        ])
+        small_axis = DoubleArrow(
+            LEFT * half, RIGHT * half,
+            color=WHITE, stroke_width=2, tip_length=0.2, buff=0,
+        )
+        re_label = Text("Re", font_size=24).move_to(np.array([half + 0.4, 0, 0]))
+        im_label = Text("Im", font_size=24).move_to(np.array([0.4, half - 0.1, 0]))
+        # Nudge "0" right so it clears the imaginary axis
+        self.play(labels[zero_idx].animate.move_to(
+            np.array([NL_LABEL_OFFSET, -NL_LABEL_OFFSET, 0])
+        ))
+        # Introduce im axis, shrink real axis, fade outer ticks/labels, and add axis labels
+        self.play(
+            Create(im_axis), Create(im_ticks), Write(im_labels),
+            Transform(axis, small_axis),
+            FadeOut(outer_ticks),
+            FadeOut(outer_labels),
+        )
+        self.play(
+            Write(re_label),
+            Write(im_label),
+        )
+        # Dots appear after the plane is set up
+        self.play(FadeIn(blue_dot), FadeIn(red_dot))
+        self.next_slide()
+
+        rotating = VGroup(axis, inner_ticks, im_axis, im_ticks, red_dot, labels, im_labels)
+
+        def straighten_labels():
+            return [lbl.animate.rotate(-PI / 2) for lbl in [*labels, *im_labels]]
+
+        # ×i
+        self.play(
+            *self._nl_build_label_transforms(labels, integers, self._imag_str),
+            *self._nl_build_label_transforms(im_labels, im_integers, lambda n: str(-n)),
+        )
+        self.next_slide()
+        self.play(Rotate(rotating, PI / 2, about_point=ORIGIN))
+        self.play(*straighten_labels())
+        self.next_slide()
+
+        # ×i² = -1
+        self.play(
+            *self._nl_build_label_transforms(labels, integers, lambda n: str(-n)),
+            *self._nl_build_label_transforms(im_labels, im_integers, lambda n: self._imag_str(-n)),
+        )
+        self.next_slide()
+        self.play(Rotate(rotating, PI / 2, about_point=ORIGIN))
+        self.play(*straighten_labels())
+        self.next_slide()
+
+        # ×i³ = -i
+        self.play(
+            *self._nl_build_label_transforms(labels, integers, lambda n: self._imag_str(-n)),
+            *self._nl_build_label_transforms(im_labels, im_integers, lambda n: str(n)),
+        )
+        self.next_slide()
+        self.play(Rotate(rotating, PI / 2, about_point=ORIGIN))
+        self.play(*straighten_labels())
+        self.next_slide()
+
+        # ×i⁴ = 1
+        self.play(
+            *self._nl_build_label_transforms(labels, integers, lambda n: str(n)),
+            *self._nl_build_label_transforms(im_labels, im_integers, self._imag_str),
+        )
+        self.next_slide()
+        self.play(Rotate(rotating, PI / 2, about_point=ORIGIN))
+        self.play(*straighten_labels())
+        self.next_slide()
+
+        self.clear_slide()
+
+    # -------------------------------------------------------------------------
+    # Number line helpers
+    # -------------------------------------------------------------------------
+
+    def _nl_visible_integers(self, unit, left_pad=0, right_pad=0):
+        half_w = config.frame_width / 2 - 0.3
+        n = int(half_w / unit)
+        return list(range(-n - left_pad, n + right_pad + 1))
+
+    def _nl_create(self, integers, unit):
+        half_w = config.frame_width / 2 - 0.3
+        axis = DoubleArrow(
+            LEFT * half_w, RIGHT * half_w,
+            color=WHITE,
+            stroke_width=2,
+            tip_length=0.2,
+            buff=0,
+        )
+        ticks = VGroup(*[
+            Line(
+                np.array([i * unit, -NL_TICK_H, 0]),
+                np.array([i * unit,  NL_TICK_H, 0]),
+                color=WHITE,
+                stroke_width=2,
+            )
+            for i in integers
+        ])
+        labels = VGroup(*[
+            Text(str(i), font_size=24).move_to(np.array([i * unit, -NL_LABEL_OFFSET, 0]))
+            for i in integers
+        ])
+        return axis, ticks, labels
+
+    def _nl_show(self, axis, ticks, labels):
+        self.play(Create(axis), Create(ticks), Write(labels))
+
+    def _nl_build_label_transforms(self, labels, integers, func):
+        new_labels = VGroup(*[
+            Text(str(func(i)), font_size=24).move_to(lbl.get_center())
+            for i, lbl in zip(integers, labels)
+        ])
+        return [Transform(lbl, new_lbl) for lbl, new_lbl in zip(labels, new_labels)]
+
+    def _nl_transform_labels(self, labels, integers, func, extra_anims=()):
+        self.play(*self._nl_build_label_transforms(labels, integers, func), *extra_anims)
+
+    def _nl_translate(self, _axis, ticks, labels, delta, unit, *extras):
+        # Axis stays fixed; ticks, labels, and any extras slide together
+        self.play(VGroup(ticks, labels, *extras).animate.shift(RIGHT * delta * unit))
+
+    def _nl_scale(self, _axis, ticks, labels, integers, factor, unit, extras=()):
+        # Axis stays fixed; ticks and labels reposition to scaled coordinates.
+        # Use current y so this works on shifted (non-centred) number lines.
+        tick_y = ticks[0].get_center()[1]
+        label_y = labels[0].get_center()[1]
+        anims = []
+        for tick, label, i in zip(ticks, labels, integers):
+            new_x = i * factor * unit
+            anims.append(tick.animate.move_to(np.array([new_x, tick_y, 0])))
+            anims.append(label.animate.move_to(np.array([new_x, label_y, 0])))
+        for mob, new_x in extras:
+            anims.append(mob.animate.move_to(np.array([new_x, mob.get_center()[1], 0])))
+        self.play(*anims)
+
+    def _imag_str(self, n):
+        if n == 0:
+            return "0"
+        if n == 1:
+            return "i"
+        if n == -1:
+            return "-i"
+        return f"{n}i"
 
     # -------------------------------------------------------------------------
     # Helpers
