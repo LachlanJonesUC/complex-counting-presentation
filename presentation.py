@@ -19,8 +19,8 @@ class Presentation(Slide):
         self.addition_slide()
         self.multiplication_slide()
         self.complex_recap()
-        self.complex_naive_slide()
         self.complex_plane_slide()
+        self.summary()
 
     # -------------------------------------------------------------------------
     # Slides
@@ -248,73 +248,34 @@ class Presentation(Slide):
         
         self.clear_slide()
 
-    def complex_naive_slide(self):
-        unit = 1.0
-        integers = self._nl_visible_integers(unit)
-
-        title = Text("Multiplication by i: the Number Line", font_size=42)
-        title.to_corner(UL, buff=0.5)
-        self.add(title)
-
-        axis, ticks, labels = self._nl_create(integers, unit)
-        # blue_dot = Dot(np.array([0, 0, 0]), color=BLUE, radius=0.1)
-        # red_dot = Dot(np.array([unit, 0, 0]), color=RED, radius=0.1)
-        self._nl_show(axis, ticks, labels)
-        # self.play(FadeIn(blue_dot), FadeIn(red_dot))
-        self.next_slide()
-
-        # ×i: imaginary labels, red stays right
-        self._nl_transform_labels(labels, integers, self._imag_str)
-        self.next_slide()
-
-        # ×i² = -1: negate labels, red moves left
-        self._nl_transform_labels(
-            labels, integers, lambda n: str(-n),
-            # extra_anims=[red_dot.animate.move_to(np.array([-unit, 0, 0]))],
-        )
-        self.next_slide()
-
-        # ×i³ = -i: negative imaginary labels, red stays left
-        self._nl_transform_labels(labels, integers, lambda n: self._imag_str(-n))
-        self.next_slide()
-
-        # ×i⁴ = 1: back to integers, red returns right
-        self._nl_transform_labels(
-            labels, integers, lambda n: str(n),
-            # extra_anims=[red_dot.animate.move_to(np.array([unit, 0, 0]))],
-        )
-        self.next_slide()
-
-        self.clear_slide()
-
     def complex_plane_slide(self):
         unit = 1.0
-        half = config.frame_height / 2 - 0.3   # final (square) axis half-length
-        half_w = config.frame_width / 2 - 0.3  # full-width, matches other slides
+        half = config.frame_height / 2 - 0.3
+        half_w = config.frame_width / 2 - 0.3
         n_max = int(half / unit)
+        n_max_w = int(half_w / unit)
         integers = list(range(-n_max, n_max + 1))
         im_integers = [n for n in integers if n != 0]
         zero_idx = integers.index(0)
+        outer_integers = [i for i in range(-n_max_w, n_max_w + 1) if abs(i) > n_max]
 
-        title = Text("Multiplication by i", font_size=42)
-        title.to_corner(UL, buff=0.5)
-        title.set_z_index(2)
-        self.add(title)
+        title_line1 = Text("Multiplication by i:", font_size=42)
+        title_line1.to_corner(UL, buff=0.5)
+        title_line1.set_z_index(2)
+        title_line2 = Text("the Number Line", font_size=36)
+        title_line2.next_to(title_line1, DOWN, buff=0.1, aligned_edge=LEFT)
+        title_line2.set_z_index(2)
+        self.add(title_line1, title_line2)
 
-        # Real axis starts full-width to match the other slides
         axis = DoubleArrow(
             LEFT * half_w, RIGHT * half_w,
             color=WHITE, stroke_width=2, tip_length=0.2, buff=0,
         )
-        # Inner ticks (±n_max) stay; outer ticks fade when axis shrinks
-        n_max_w = int(half_w / unit)
-        all_integers = list(range(-n_max_w, n_max_w + 1))
         inner_ticks = VGroup(*[
             Line(np.array([i * unit, -NL_TICK_H, 0]), np.array([i * unit, NL_TICK_H, 0]),
                  color=WHITE, stroke_width=2)
             for i in integers
         ])
-        outer_integers = [i for i in all_integers if abs(i) > n_max]
         outer_ticks = VGroup(*[
             Line(np.array([i * unit, -NL_TICK_H, 0]), np.array([i * unit, NL_TICK_H, 0]),
                  color=WHITE, stroke_width=2)
@@ -324,17 +285,43 @@ class Presentation(Slide):
             Text(str(i), font_size=24).move_to(np.array([i * unit, -NL_LABEL_OFFSET, 0]))
             for i in outer_integers
         ])
-        # "0" starts at its natural position; moves right once the im axis appears
         labels = VGroup(*[
             Text(str(i), font_size=24).move_to(np.array([i * unit, -NL_LABEL_OFFSET, 0]))
             for i in integers
         ])
-        blue_dot = Dot(np.array([0, 0, 0]), color=BLUE, radius=0.1)
-        red_dot = Dot(np.array([unit, 0, 0]), color=RED, radius=0.1)
-        blue_dot.set_z_index(1)
-        red_dot.set_z_index(1)
         self.play(Create(axis), Create(inner_ticks), Create(outer_ticks), Write(labels), Write(outer_labels))
         self.next_slide()
+
+        # --- Naive phase: show what ×i does on the number line ---
+        self.play(
+            *self._nl_build_label_transforms(labels, integers, self._imag_str),
+            *self._nl_build_label_transforms(outer_labels, outer_integers, self._imag_str),
+        )
+        self.next_slide()
+
+        self.play(
+            *self._nl_build_label_transforms(labels, integers, lambda n: str(-n)),
+            *self._nl_build_label_transforms(outer_labels, outer_integers, lambda n: str(-n)),
+        )
+        self.next_slide()
+
+        self.play(
+            *self._nl_build_label_transforms(labels, integers, lambda n: self._imag_str(-n)),
+            *self._nl_build_label_transforms(outer_labels, outer_integers, lambda n: self._imag_str(-n)),
+        )
+        self.next_slide()
+
+        self.play(
+            *self._nl_build_label_transforms(labels, integers, lambda n: str(n)),
+            *self._nl_build_label_transforms(outer_labels, outer_integers, lambda n: str(n)),
+        )
+        self.next_slide()
+
+        # --- Transition: number line → complex plane ---
+        new_title_line2 = Text("the Complex Plane", font_size=36)
+        new_title_line2.next_to(title_line1, DOWN, buff=0.1, aligned_edge=LEFT)
+        new_title_line2.set_z_index(2)
+        self.play(Transform(title_line2, new_title_line2))
 
         im_axis = DoubleArrow(
             DOWN * half, UP * half,
@@ -355,25 +342,24 @@ class Presentation(Slide):
         )
         re_label = Text("Re", font_size=24).move_to(np.array([half + 0.4, 0, 0]))
         im_label = Text("Im", font_size=24).move_to(np.array([0.4, half - 0.1, 0]))
-        # Nudge "0" right so it clears the imaginary axis
-        self.play(labels[zero_idx].animate.move_to(
-            np.array([NL_LABEL_OFFSET, -NL_LABEL_OFFSET, 0])
-        ))
-        # Introduce im axis, shrink real axis, fade outer ticks/labels, and add axis labels
+
+        self.play(labels[zero_idx].animate.move_to(np.array([NL_LABEL_OFFSET, -NL_LABEL_OFFSET, 0])))
         self.play(
             Create(im_axis), Create(im_ticks), Write(im_labels),
             Transform(axis, small_axis),
             FadeOut(outer_ticks),
             FadeOut(outer_labels),
         )
-        self.play(
-            Write(re_label),
-            Write(im_label),
-        )
-        # Dots appear after the plane is set up
+        self.play(Write(re_label), Write(im_label))
+
+        blue_dot = Dot(np.array([0, 0, 0]), color=BLUE, radius=0.1)
+        red_dot = Dot(np.array([unit, 0, 0]), color=RED, radius=0.1)
+        blue_dot.set_z_index(1)
+        red_dot.set_z_index(1)
         self.play(FadeIn(blue_dot), FadeIn(red_dot))
         self.next_slide()
 
+        # --- Complex plane phase: rotate through ×i, ×i², ×i³, ×i⁴ ---
         rotating = VGroup(axis, inner_ticks, im_axis, im_ticks, red_dot, labels, im_labels)
 
         def straighten_labels():
@@ -419,6 +405,53 @@ class Presentation(Slide):
         self.play(*straighten_labels())
         self.next_slide()
 
+        bottom_text = Paragraph(
+            "We can think of multiplication", 
+            "by i as rotating the complex plane", 
+            font_size=28, 
+            alignment="left"
+        )
+        bottom_text.to_edge(LEFT, buff=0.5)
+        bottom_text.set_y(-2.8)
+        self.play(FadeIn(bottom_text))
+        self.next_slide()
+
+        self.clear_slide()
+
+    def summary(self):
+        heading = Text("Why does this matter?", font_size=42)
+        heading.to_corner(UL, buff=0.5)
+
+        points = [
+            render_paragraph(
+                "Addition, mutliplication and mutliplication by i geometrically",
+                "correspond to translation, scaling and rotation"
+            ),
+            render_paragraph(
+                "These three operations give a complete description of any",
+                "geometric transformation you may want to do on a 2D plane"
+            ),
+            render_text("We've turned algebra into geometry!"),
+            render_paragraph(
+                "Moreover, we can also turn geometry into algebra,",
+                "which can make certain problems easier and more elegant"
+            ),
+            render_paragraph(
+                "This is only possible because we included complex numbers,",
+                "not just real numbers"
+            )
+        ]
+        bullets = VGroup(
+            *points,
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.4)
+        bullets.next_to(heading, DOWN, buff=0.6)
+        bullets.to_edge(LEFT, buff=1.0)
+
+        self.add(heading)
+        for bullet in bullets:
+            self.play(FadeIn(bullet, shift=RIGHT * 0.3))
+            self.next_slide()
+        
         self.clear_slide()
 
     # -------------------------------------------------------------------------
