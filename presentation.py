@@ -27,8 +27,8 @@ class Presentation(Slide):
     # -------------------------------------------------------------------------
 
     def title_slide(self):
-        title = Text("Presentation Title", font_size=56)
-        subtitle = Text("Subtitle", font_size=32, color=GRAY)
+        title = Text("Complex counting", font_size=56)
+        subtitle = Text("Lachlan Jones", font_size=32, color=GRAY)
         subtitle.next_to(title, DOWN, buff=0.5)
 
         self.add(title)
@@ -42,8 +42,8 @@ class Presentation(Slide):
 
         points1 = [
             render_paragraph(
-                "I have a background in Mathematics, with an area of interest in contemporary",
-                "abstract algebra"
+                "About me: I have a background in Mathematics, with an area of interest in",
+                "contemporary abstract algebra"
             ),
             render_text("Complex numbers are integral to modern algebra"),
             render_paragraph(
@@ -215,7 +215,7 @@ class Presentation(Slide):
             Text("i⁰ = 1", font_size=32),
             Text("i¹ = i", font_size=32),
             Text("i² = i × i = √-1 × √-1 = -1", font_size=32),
-            Text("i³ = i² × i = -i", font_size=32),
+            Text("i³ = i² × i = -1 × i = -i", font_size=32),
             Text("i⁴ = i³ × i = -i × i = -(i²) = 1", font_size=32),
         ]
         bullets1 = VGroup(
