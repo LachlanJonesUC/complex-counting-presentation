@@ -21,6 +21,7 @@ class Presentation(Slide):
         self.complex_recap()
         self.complex_plane_slide()
         self.summary()
+        self.phasor_slide()
 
     # -------------------------------------------------------------------------
     # Slides
@@ -418,6 +419,167 @@ class Presentation(Slide):
 
         self.clear_slide()
 
+    def phasor_slide(self):
+        unit = 0.85  # scene units per grid unit (y-scale)
+        modulus = 2  # phasor modulus (radius in units)
+        hw = config.frame_width / 4  # half-panel centre offset
+        max_r = 3
+        vert_shift = -0.5  # shift plots down to clear the title
+
+        title = Text("Appendix: Phasors", font_size=42)
+        title.to_corner(UL, buff=0.5)
+        self.add(title)
+
+        # --- Phase 1: Cartesian (left) | Polar (right) ---
+        cartesian = NumberPlane(
+            x_range=[-4, 4, 1],
+            y_range=[-4, 4, 1],
+            x_length=config.frame_width / 2,
+            y_length=6.0,
+            background_line_style={"stroke_color": BLUE_E, "stroke_width": 1, "stroke_opacity": 0.5},
+        )
+        cartesian.shift(LEFT * hw + DOWN * abs(vert_shift))
+
+        polar_grid = self._make_polar_grid(max_r=max_r, unit=unit)
+        re_lbl_p = Text("Re", font_size=20, color=GRAY).move_to(np.array([max_r * unit + 0.35, 0, 0]))
+        im_lbl_p = Text("Im", font_size=20, color=GRAY).move_to(np.array([0.35, max_r * unit + 0.1, 0]))
+        polar_full = VGroup(polar_grid, re_lbl_p, im_lbl_p)
+        polar_full.shift(RIGHT * hw + DOWN * abs(vert_shift))
+
+        self.play(FadeIn(cartesian))
+        self.next_slide()
+        self.play(FadeIn(polar_full))
+        self.next_slide()
+
+        # --- Phase 2: Centre polar, phasor rotates one full turn ---
+        self.play(FadeOut(cartesian), polar_full.animate.shift(LEFT * hw))
+        # polar_full now at (0, vert_shift)
+
+        p2_center = np.array([0, vert_shift, 0])
+        angle_tracker = ValueTracker(0)
+
+        r = modulus * unit  # phasor tip distance in scene units
+        phasor = always_redraw(lambda: Arrow(
+            p2_center,
+            p2_center + r * np.array([np.cos(angle_tracker.get_value()), np.sin(angle_tracker.get_value()), 0]),
+            buff=0, color=YELLOW, max_tip_length_to_length_ratio=0.15, stroke_width=3,
+        ))
+        self.add(phasor)
+        self.play(angle_tracker.animate.set_value(2 * PI), run_time=4, rate_func=linear)
+        self.next_slide()
+
+        # --- Phase 3: Polar left, sine wave right ---
+        self.remove(phasor)
+
+        sine_x_len = config.frame_width / 2 - 1.0
+        sine_axes = Axes(
+            x_range=[0, 2 * PI, PI / 2],
+            y_range=[-modulus * 1.5, modulus * 1.5, 1],
+            x_length=sine_x_len,
+            y_length=modulus * 3 * unit,  # y-scale = y_length / y_range_width = unit, matching phasor
+            axis_config={"stroke_width": 2},
+        )
+        sine_axes.shift(RIGHT * hw + DOWN * abs(vert_shift))
+
+        theta_lbl = Text("θ", font_size=22).next_to(sine_axes.x_axis, RIGHT, buff=0.15)
+        imz_lbl = Text("Im(z)", font_size=20).next_to(sine_axes.y_axis, UP, buff=0.1)
+
+        # Static arrow at θ=0 so it can animate during the polar group shift
+        static_phasor = Arrow(
+            p2_center, p2_center + r * RIGHT,
+            buff=0, color=YELLOW, max_tip_length_to_length_ratio=0.15, stroke_width=3,
+        )
+        self.add(static_phasor)
+
+        self.play(
+            polar_full.animate.shift(LEFT * hw),
+            static_phasor.animate.shift(LEFT * hw),
+            Create(sine_axes),
+            Write(theta_lbl),
+            Write(imz_lbl),
+        )
+        self.remove(static_phasor)
+
+        # polar_full now at (-hw, vert_shift)
+        polar_center = np.array([-hw, vert_shift, 0])
+        angle_tracker.set_value(0)
+
+        phasor = always_redraw(lambda: Arrow(
+            polar_center,
+            polar_center + r * np.array([np.cos(angle_tracker.get_value()), np.sin(angle_tracker.get_value()), 0]),
+            buff=0, color=YELLOW, max_tip_length_to_length_ratio=0.15, stroke_width=3,
+        ))
+
+        phasor_tip = Dot(polar_center + r * RIGHT, color=YELLOW, radius=0.07)
+        phasor_tip.add_updater(lambda m: m.move_to(
+            polar_center + r * np.array([np.cos(angle_tracker.get_value()), np.sin(angle_tracker.get_value()), 0])
+        ))
+
+        x_right_edge = sine_axes.c2p(2 * PI, 0)[0]
+        x_left_edge = sine_axes.c2p(0, 0)[0]
+        x_len = x_right_edge - x_left_edge
+
+        x_per_rad = x_len / (2 * PI)  # consistent x-scale in both phases
+
+        # Dot at wave tip: tracks left→right during first rotation, then stays at right edge
+        sine_dot = Dot(np.array([x_left_edge, vert_shift, 0]), color=GREEN, radius=0.07)
+        sine_dot.add_updater(lambda m: m.move_to(np.array([
+            x_left_edge + min(angle_tracker.get_value(), 2 * PI) * x_per_rad,
+            vert_shift + modulus * unit * np.sin(angle_tracker.get_value()),
+            0,
+        ])))
+
+        # First rotation: wave grows left→right at a fixed x-scale.
+        # Subsequent rotations: full-width sliding window, old values scroll off the left.
+        def get_wave():
+            theta = angle_tracker.get_value()
+            if theta < 0.01:
+                return VMobject()
+            if theta < 2 * PI:
+                t_start, t_end = 0.0, theta
+                def x_of(t): return x_left_edge + t * x_per_rad
+            else:
+                t_start, t_end = theta - 2 * PI, theta
+                def x_of(t): return x_left_edge + (t - t_start) * x_per_rad
+            n_pts = 80
+            points = np.array([
+                [x_of(t_start + i / (n_pts - 1) * (t_end - t_start)),
+                 vert_shift + modulus * unit * np.sin(t_start + i / (n_pts - 1) * (t_end - t_start)),
+                 0]
+                for i in range(n_pts)
+            ])
+            mob = VMobject(stroke_color=GREEN, stroke_width=2)
+            mob.set_points_as_corners(points)
+            return mob
+
+        sine_wave = always_redraw(get_wave)
+
+        connector = always_redraw(lambda: DashedLine(
+            phasor_tip.get_center(),
+            sine_dot.get_center(),
+            dash_length=0.08, color=YELLOW_A, stroke_width=1.5,
+        ))
+
+        def get_im_proj():
+            tip = phasor_tip.get_center()
+            foot = np.array([tip[0], polar_center[1], 0])
+            if np.linalg.norm(tip - foot) < 0.05:
+                return VMobject()
+            return DashedLine(tip, foot, dash_length=0.08, color=GRAY, stroke_width=1)
+
+        im_proj = always_redraw(get_im_proj)
+
+        n_rotations = 3
+        self.add(phasor, phasor_tip, sine_dot, sine_wave, connector, im_proj)
+        self.play(
+            angle_tracker.animate.set_value(n_rotations * 2 * PI),
+            run_time=n_rotations * 5,
+            rate_func=linear,
+        )
+        self.next_slide()
+
+        self.clear_slide()
+
     def summary(self):
         heading = Text("Why does this matter?", font_size=42)
         heading.to_corner(UL, buff=0.5)
@@ -529,7 +691,25 @@ class Presentation(Slide):
 
     # -------------------------------------------------------------------------
     # Helpers
-    # -------------------------------------------------------------------------        
+    # -------------------------------------------------------------------------
+
+    def _make_polar_grid(self, max_r, unit):
+        group = VGroup()
+        for r in range(1, max_r + 1):
+            group.add(Circle(radius=r * unit, color=BLUE_E, stroke_width=1))
+        for deg in range(0, 180, 30):
+            ang = deg * DEGREES
+            d = max_r * unit
+            group.add(Line(
+                -d * np.array([np.cos(ang), np.sin(ang), 0]),
+                d * np.array([np.cos(ang), np.sin(ang), 0]),
+                color=BLUE_E, stroke_width=1,
+            ))
+        group.add(
+            Line(LEFT * max_r * unit, RIGHT * max_r * unit, color=WHITE, stroke_width=2),
+            Line(DOWN * max_r * unit, UP * max_r * unit, color=WHITE, stroke_width=2),
+        )
+        return group
 
     def clear_slide(self):
         self.play(FadeOut(*self.mobjects))
