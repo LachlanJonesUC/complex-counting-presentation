@@ -586,7 +586,7 @@ class Presentation(Slide):
 
         points = [
             render_paragraph(
-                "Addition, mutliplication and mutliplication by i geometrically",
+                "Addition, multiplication and multiplication by i geometrically",
                 "correspond to translation, scaling and rotation"
             ),
             render_paragraph(
