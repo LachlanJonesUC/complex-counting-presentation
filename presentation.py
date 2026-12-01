@@ -5,13 +5,20 @@ from manim_slides import Slide
 NL_TICK_H = 0.12
 NL_LABEL_OFFSET = 0.32
 
+def render_text(line):
+    return Text(f"• {line}", font_size=28)
+    
+def render_paragraph(*lines):
+    lines = [f"• {lines[i]}" if i == 0 else f"    {lines[i]}" for i in range(len(lines))]
+    return Paragraph(*lines, font_size=28, alignment="left")
 
 class Presentation(Slide):
     def construct(self):
         self.title_slide()
-        self.content_slide()
+        self.motivations()
         self.addition_slide()
         self.multiplication_slide()
+        self.complex_recap()
         self.complex_naive_slide()
         self.complex_plane_slide()
 
@@ -28,29 +35,54 @@ class Presentation(Slide):
         self.play(FadeIn(subtitle, shift=UP * 0.3))
         self.next_slide()
         self.clear_slide()
+        
+    def motivations(self):
+        heading = Text("Motivations", font_size=42)
+        heading.to_corner(UL, buff=0.5)
 
-    def content_slide(self):
-        heading = Text("Section Title", font_size=42)
-        heading.to_edge(UP, buff=0.8)
-        underline = Line(LEFT * 5, RIGHT * 5, color=BLUE)
-        underline.next_to(heading, DOWN, buff=0.2)
-
-        points = [
-            "First point",
-            "Second point",
-            "Third point",
+        points1 = [
+            render_paragraph(
+                "I have a background in Mathematics, with an area of interest in contemporary",
+                "abstract algebra"
+            ),
+            render_text("Complex numbers are integral to modern algebra"),
+            render_paragraph(
+                'However, they are often dismissed by non-mathematicians as being "not real" ',
+                'or non-practical'
+            ),
+            render_paragraph(
+                "This talk aims to present complex numbers in a novel way,", 
+                "and hopefully demonstrate the foundations for usefulness in practical applications"
+            )
         ]
-        bullets = VGroup(*[
-            Text(f"• {p}", font_size=28) for p in points
-        ]).arrange(DOWN, aligned_edge=LEFT, buff=0.4)
-        bullets.next_to(underline, DOWN, buff=0.6)
-        bullets.to_edge(LEFT, buff=1.0)
+        bullets1 = VGroup(
+            *points1,
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.4)
+        bullets1.next_to(heading, DOWN, buff=0.6)
+        bullets1.to_edge(LEFT, buff=1.0)
 
         self.add(heading)
-        self.play(Create(underline))
-        for bullet in bullets:
+        for bullet in bullets1:
             self.play(FadeIn(bullet, shift=RIGHT * 0.3))
             self.next_slide()
+        
+        self.play(FadeOut(bullets1))
+        
+        points2 = [
+            render_text("To start, I want to return to the basics: the number line"),
+            render_text("Let's use it to help visualise multiplication and addition")
+        ]
+        bullets2 = VGroup(
+            *points2,
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.4)
+        bullets2.next_to(heading, DOWN, buff=0.6)
+        bullets2.to_edge(LEFT, buff=1.0)
+
+        self.add(heading)
+        for bullet in bullets2:
+            self.play(FadeIn(bullet, shift=RIGHT * 0.3))
+            self.next_slide()
+        
         self.clear_slide()
 
     def addition_slide(self):
@@ -58,12 +90,18 @@ class Presentation(Slide):
         delta = 2
         integers = self._nl_visible_integers(unit, left_pad=delta)
 
-        title = Text("Addition as Translation", font_size=42)
+        title = Text("Background: Addition", font_size=42)
         title.to_corner(UL, buff=0.5)
         self.add(title)
 
-        top_y = 1.2
-        sep = 2.4
+        top_y = 0.8
+        sep = 2.0
+
+        top_text = Text("Example: x + 2", font_size=28)
+        top_text.to_edge(LEFT, buff=1.0)
+        top_text.set_y(2)
+        self.play(FadeIn(top_text))
+        self.next_slide()
 
         axis, ticks, labels = self._nl_create(integers, unit)
         axis.shift(UP * top_y)
@@ -75,11 +113,14 @@ class Presentation(Slide):
         self.play(FadeIn(blue_dot), FadeIn(red_dot))
         self.next_slide()
 
+        self.play(red_dot.animate.move_to(np.array([(1 + delta) * unit, top_y, 0])))
+        self.next_slide()
+
         axis2 = axis.copy()
         ticks2 = ticks.copy()
         labels2 = labels.copy()
-        blue_dot2 = blue_dot.copy()
-        red_dot2 = red_dot.copy()
+        blue_dot2 = Dot(np.array([0, top_y, 0]), color=BLUE, radius=0.1)
+        red_dot2 = Dot(np.array([1 * unit, top_y, 0]), color=RED, radius=0.1)
         self.play(
             axis2.animate.shift(DOWN * sep),
             ticks2.animate.shift(DOWN * sep),
@@ -95,6 +136,12 @@ class Presentation(Slide):
         self._nl_translate(axis2, ticks2, labels2, delta, unit, blue_dot2, red_dot2)
         self.next_slide()
 
+        bottom_text = Text("We can think of addition as translating the number line", font_size=28)
+        bottom_text.to_edge(LEFT, buff=1.0)
+        bottom_text.set_y(-2.8)
+        self.play(FadeIn(bottom_text))
+        self.next_slide()
+
         self.clear_slide()
 
     def multiplication_slide(self):
@@ -102,12 +149,18 @@ class Presentation(Slide):
         integers = self._nl_visible_integers(unit)
         factor = 3
 
-        title = Text("Multiplication as Scaling", font_size=42)
+        title = Text("Background: Multiplication", font_size=42)
         title.to_corner(UL, buff=0.5)
         self.add(title)
 
-        top_y = 1.2
-        sep = 2.4
+        top_y = 0.8
+        sep = 2.0
+
+        top_text = Text("Example: x × 3", font_size=28)
+        top_text.to_edge(LEFT, buff=1.0)
+        top_text.set_y(2)
+        self.play(FadeIn(top_text))
+        self.next_slide()
 
         axis, ticks, labels = self._nl_create(integers, unit)
         axis.shift(UP * top_y)
@@ -119,11 +172,14 @@ class Presentation(Slide):
         self.play(FadeIn(blue_dot), FadeIn(red_dot))
         self.next_slide()
 
+        self.play(red_dot.animate.move_to(np.array([factor * unit, top_y, 0])))
+        self.next_slide()
+
         axis2 = axis.copy()
         ticks2 = ticks.copy()
         labels2 = labels.copy()
-        blue_dot2 = blue_dot.copy()
-        red_dot2 = red_dot.copy()
+        blue_dot2 = Dot(np.array([0, top_y, 0]), color=BLUE, radius=0.1)
+        red_dot2 = Dot(np.array([1 * unit, top_y, 0]), color=RED, radius=0.1)
         self.play(
             axis2.animate.shift(DOWN * sep),
             ticks2.animate.shift(DOWN * sep),
@@ -140,13 +196,63 @@ class Presentation(Slide):
                        extras=[(blue_dot2, 0), (red_dot2, 1 * factor * unit)])
         self.next_slide()
 
+        bottom_text = Text("We can think of multiplication as scaling the number line", font_size=28)
+        bottom_text.to_edge(LEFT, buff=1.0)
+        bottom_text.set_y(-2.8)
+        self.play(FadeIn(bottom_text))
+        self.next_slide()
+
+        self.clear_slide()
+
+    def complex_recap(self):
+        heading = Text("Recap (or introduction): complex numbers", font_size=42)
+        heading.to_corner(UL, buff=0.5)
+
+        points1 = [
+            render_text("Regularly, we can't take square roots of negative numbers"),
+            render_text('We get the imaginary constant "i" if we choose to ignore this'),
+            render_text("Let's set i = √-1, and see what happens when we calculate some powers:"),
+            Text("i⁰ = 1", font_size=32),
+            Text("i¹ = i", font_size=32),
+            Text("i² = i × i = √-1 × √-1 = -1", font_size=32),
+            Text("i³ = i² × i = -i", font_size=32),
+            Text("i⁴ = i³ × i = -i × i = -(i²) = 1", font_size=32),
+        ]
+        bullets1 = VGroup(
+            *points1,
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.4)
+        bullets1.next_to(heading, DOWN, buff=0.6)
+        bullets1.to_edge(LEFT, buff=1.0)
+
+        self.add(heading)
+        for bullet in bullets1:
+            self.play(FadeIn(bullet, shift=RIGHT * 0.3))
+            self.next_slide()
+        
+        self.play(FadeOut(bullets1))
+        
+        points2 = [
+            render_text("We can see that powers of i have a cyclic structure to them"),
+            render_text("How does multiplying by i apply to the number line?...")
+        ]
+        bullets2 = VGroup(
+            *points2,
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.4)
+        bullets2.next_to(heading, DOWN, buff=0.6)
+        bullets2.to_edge(LEFT, buff=1.0)
+
+        self.add(heading)
+        for bullet in bullets2:
+            self.play(FadeIn(bullet, shift=RIGHT * 0.3))
+            self.next_slide()
+        
         self.clear_slide()
 
     def complex_naive_slide(self):
         unit = 1.0
         integers = self._nl_visible_integers(unit)
 
-        title = Text("Multiplication by i on the Number Line", font_size=42)
+        title = Text("Multiplication by i: the Number Line", font_size=42)
         title.to_corner(UL, buff=0.5)
         self.add(title)
 
@@ -390,7 +496,7 @@ class Presentation(Slide):
 
     # -------------------------------------------------------------------------
     # Helpers
-    # -------------------------------------------------------------------------
+    # -------------------------------------------------------------------------        
 
     def clear_slide(self):
         self.play(FadeOut(*self.mobjects))
